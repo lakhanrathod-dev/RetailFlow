@@ -1,4 +1,5 @@
 package com.retailflow.controller;
+
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -28,5 +29,12 @@ public class InventoryController {
 	@GetMapping("/low-stock")
 	public List<Inventory> getLowStockProducts() {
 		return inventoryService.getLowStockProducts();
+	}
+
+	// Decrease stock manually
+	@PutMapping("/product/{productId}/stock-out")
+	public Inventory decreaseStock(@PathVariable Long productId, @RequestParam int quantity) {
+
+		return inventoryService.decreaseStock(productId, quantity);
 	}
 }

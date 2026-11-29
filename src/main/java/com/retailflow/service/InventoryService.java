@@ -14,17 +14,18 @@ public class InventoryService {
 	@Autowired
 	private InventoryRepository inventoryRepository;
 
+	@Autowired
+	private StockMovementService stockMovementService;
+
 	// Get all inventory records
 	public List<Inventory> getAllInventory() {
 		return inventoryRepository.findAll();
 	}
-
 	// Get inventory by product ID
 	public Inventory getInventoryByProductId(Long productId) {
 		return inventoryRepository.findByProductId(productId)
 				.orElseThrow(() -> new RuntimeException("Inventory not found"));
 	}
-
 	// Increase stock after GRN approval
 	@Transactional
 	public Inventory increaseStock(Product product, int quantity) {
@@ -41,5 +42,35 @@ public class InventoryService {
 
 	public List<Inventory> getLowStockProducts() {
 		return inventoryRepository.findLowStockProducts();
+	}
+	// Decrease stock and record OUT movement
+	@Transactional
+	public Inventory decreaseStock(Long productId, int quantity) {
+
+		// Step 1: Validate quantity
+		if (quantity <= 0) {
+			throw new RuntimeException("Quantity must be greater than zero");
+		}
+
+		// Step 2: Find inventory
+		Inventory inventory = inventoryRepository.findByProductId(productId)
+				.orElseThrow(() -> new RuntimeException("Inventory not found"));
+
+		// Step 3: Check available stock
+		if (inventory.getAvailableQuantity() < quantity) {
+			throw new RuntimeException("Insufficient stock available");
+		}
+
+		// Step 4: Decrease available quantity
+		inventory.setAvailableQuantity(inventory.getAvailableQuantity() - quantity);
+
+		// Step 5: Save updated inventory
+		Inventory savedInventory = inventoryRepository.save(inventory);
+
+		// Step 6: Record stock movement
+		stockMovementService.recordStockMovement(inventory.getProduct(), "OUT", quantity,
+				savedInventory.getAvailableQuantity(), "MANUAL", null, "Stock reduced manually");
+
+		return savedInventory;
 	}
 }
